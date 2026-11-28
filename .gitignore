@@ -42,3 +42,4 @@ models/rf_v3/
 reports/rf_v3/*seed*
 reports/multiclass_v3_multi/*seed*
 .github/copilot-instructions.md
+*.zip
