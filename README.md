@@ -74,8 +74,8 @@ mesurées dans les rapports du dépôt.
 
 M4 dépose une archive des données déjà générées. Pour l'utiliser :
 
-- Lien : `<à renseigner par M4>`
-- MD5 de l'archive : `<à renseigner par M4>`
+- Remise : par clé USB (M4), fichier `donnees_v3.zip`.
+- MD5 de l'archive : `3BA18AE3EBC7EBD4971A31A76F068172`
 - Décompresser à la racine du dépôt. Elle contient `data/processed_v3/` et
   `models/scaler_v3.joblib`.
 
@@ -160,7 +160,7 @@ Format commun (`PREDICTION_COLUMNS` dans [src/data/schema.py](src/data/schema.py
   une colonne `seed` identifiable.
 - Pour E-GraphSAGE : `python -m src.models.train_egraphsage ... --out predictions/e_graphsage`.
 - Les prédictions ne sont pas versionnées. M4 partage les siennes (XGBoost,
-  Random Forest, multiclasse, P2) via : `<lien et MD5 à renseigner par M4>`.
+  Random Forest, multiclasse, P2) via : clé USB de M4, fichier `predictions_m4.zip` (MD5 `E76862F96753DD30608E7BFFE0F9A0E8`).
   Décompresser à la racine du dépôt.
 - M2 lit tous les fichiers de `predictions/` avec un script unique.
 
