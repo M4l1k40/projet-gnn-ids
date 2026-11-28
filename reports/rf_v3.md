@@ -116,7 +116,8 @@ Valeurs par graine : moyenne ± écart-type / médiane. Les deux modèles utilis
 - La grille ne couvre que quatre configurations; l’essai de paramètres n’est pas une recherche exhaustive.
 - Le meilleur candidat est à la borne haute testée pour `max_samples` (0,5); un optimum supérieur n’est pas exclu.
 - Les hyperparamètres XGBoost n’ont pas été retunés pour le split V3.
-- Le seuil est calibré sur les plis V3; le test reste intra-épisode et ne mesure pas une généralisation à une capture indépendante.
+- Les classes d’attaque absentes du train de certains plis après le découpage par `(jour, classe)` et la purge de 3 minutes produisent des plis zéro-shot. La sélection RF porte sur les plis 0–2, dont le pli 0 est zéro-shot pour PortScan et Web Attack - Brute Force; la PR-AUC moyenne des plis n’est donc pas représentative d’une généralisation classique.
+- Le seuil est calibré sur les scores hors-pli des seuls bénins V3; le test reste intra-épisode et ne mesure pas une généralisation à une capture indépendante.
 - Entraînement et métriques principales utilisent les labels d’origine; les vues v2 sont des analyses de sensibilité.
 - Les résultats sont propres à CIC-IDS2017 et ne constituent pas une garantie de performance en production.
 

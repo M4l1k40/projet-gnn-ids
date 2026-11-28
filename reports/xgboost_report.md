@@ -243,10 +243,10 @@ Analyse secondaire; les résultats principaux restent évalués sur `label_bin` 
 
 ## Limites
 
-- Les plis train sont proches de l'interpolation : PR-AUC CV (prévalence 22.06%) n'est pas comparable directement à la PR-AUC test (prévalence 5.91%); le pli 0 s'arrête à `best_iteration=2`.
+- Les plis ne sont pas de simples validations interpolatives : le découpage par segments `(jour, classe)` suivi de la purge temporelle de 3 minutes laisse certaines classes d'attaque absentes du train de plis; ces plis sont donc zéro-shot. Par exemple, au pli 0, PortScan a 19,140 flux en validation et ses 76,558 autres flux sont purgés du train. La PR-AUC CV n'est pas représentative d'une généralisation classique, notamment parce que ces classes absentes dégradent certains plis.
 - Les cinq meilleurs essais sont difficilement distinguables : écart premier-cinquième 0.0038, contre un écart-type d'environ 0.0460.
-- La recherche n'a porté que sur les plis 0–2; les plis 3–4 n'ont servi qu'au calcul OOF du seuil.
-- Les plis sont non causaux, purgés à 3 minutes, et des vecteurs quasi identiques existent entre plis; une validation temporelle ne garantit pas la transférabilité à un trafic futur.
+- La recherche XGBoost a porté sur les plis 0–2, dont le pli 0 est zéro-shot pour PortScan et Web Attack - Brute Force; le seuil a été calibré séparément sur les scores hors-pli des seuls flux bénins. Les plis 3–4 n'ont servi qu'à cette calibration OOF.
+- La prévalence CV (22.06%) diffère de celle du test (5.91%); les PR-AUC CV et test ne sont donc pas directement comparables. Les plis ne sont pas causaux, la purge est de 3 minutes, et une validation temporelle ne garantit pas la transférabilité à un trafic futur.
 - CIC-IDS2017 est une capture de laboratoire; les labels/règles comportent des divergences mesurées ci-dessus. Les résultats ne prouvent pas les performances en production.
 - Les cibles évaluées sont les labels finaux `label_bin` / `label_multi` des Parquet; l'audit compare les règles normalisées de `label_audit.parquet` à ces labels.
 - Le seuil fixe est instable entre graines : les faux positifs vont de 532 à 3,527; ne pas interpréter la seule moyenne sans cette dispersion.
