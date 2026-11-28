@@ -36,3 +36,9 @@ models/xgboost_p2/
 # Predictions and reports
 predictions/
 reports/xgboost_v3/*seed*
+
+models/xgboost_v3_multi/
+models/rf_v3/
+reports/rf_v3/*seed*
+reports/multiclass_v3_multi/*seed*
+.github/copilot-instructions.md
