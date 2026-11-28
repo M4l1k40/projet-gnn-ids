@@ -225,10 +225,11 @@ Les supports sont les flux positifs dans chaque groupe; le tableau donne la moye
 
 ## Limites
 
-- Les hyperparamètres ont été choisis sur les plis V2. Le test V3 ne recouvre pas V2-train (0 flux V3-test issus de V2-train), tandis que 118 497 flux V3-train viennent de V2-test; la comparaison entre versions de split n’est donc pas indépendante.
+- Les hyperparamètres ont été choisis sur les plis V2 0–2, dont le pli 0 est zéro-shot pour PortScan et Web Attack - Brute Force après le découpage par `(jour, classe)` et la purge temporelle. Le test V3 ne recouvre pas V2-train (0 flux V3-test issus de V2-train), tandis que 118 497 flux V3-train viennent de V2-test; la comparaison entre versions de split n’est donc pas indépendante.
 - Les règles d’audit sont heuristiques issues d’un article et ne constituent pas une vérité terrain.
 - v2a utilise toutes les lignes avec les labels corrigés; v2b retire les Attempted du train. La comparaison isole l’effet du retrait des Attempted à paramètres et rounds identiques.
-- Les 199 rounds sont fixes, sans early stopping ni nouvelle recherche d’hyperparamètres; les seuils sont recalibrés sur les prédictions hors-pli V3 de chaque variante.
+- Les classes d’attaque absentes du train de certains plis après ce découpage et la purge produisent des plis zéro-shot; la PR-AUC CV n’est donc pas représentative d’une généralisation classique. Les seuils de chaque variante sont calibrés sur les scores hors-pli des seuls bénins V3.
+- Les 199 rounds sont fixes, sans early stopping ni nouvelle recherche d’hyperparamètres; la recherche antérieure XGBoost sur les plis 0–2 comportait un pli 0 zéro-shot.
 - Le split V3 reste différent du §5.1 du guide, qui décrit un split par segments de classe.
 - Évaluation de laboratoire sur CIC-IDS2017; les résultats ne garantissent pas la généralisation à un trafic de production.
 
