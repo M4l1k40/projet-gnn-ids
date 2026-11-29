@@ -151,6 +151,8 @@ def main():
                     help="tête : linear (article) | mlp_feat (flux + graphe) | mlp_only (flux, sans graphe)")
     ap.add_argument("--tag", default="e_graphsage", help="préfixe des fichiers de sortie (poids, prédictions)")
     ap.add_argument("--node-mode", choices=["host", "ip_port"], default="host")
+    ap.add_argument("--remap-seed", type=int, default=0,
+                    help="graine du remappage des identifiants ; -1 = sans remappage")
     ap.add_argument("--out", default="data/predictions")
     args = ap.parse_args()
 
@@ -159,7 +161,8 @@ def main():
         plan(df)
         return
     print(f"{len(df):,} flux, {len(feats)} features")
-    g = build_graph(df, feats, node_mode=args.node_mode, remap_seed=0)
+    g = build_graph(df, feats, node_mode=args.node_mode,
+                    remap_seed=None if args.remap_seed < 0 else args.remap_seed)
     del df
     ytr = g.y[g.split_id == 0]
     cnt = torch.bincount(ytr, minlength=2).float()
