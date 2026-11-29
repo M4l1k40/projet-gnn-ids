@@ -35,7 +35,7 @@ from src.models.e_graphsage import EGraphSAGE
 ID_COLS_LOAD = ["flow_id", "src_ip", "dst_ip", "src_port", "dst_port", "ts_end", "label_bin", "split"]
 
 
-def load_all(source: str):
+def load_all(source: str, variant: str = "v3"):
     if source == "fake":
         df = pd.read_parquet("data/interim/fake_flows.parquet")
         return df, feature_columns(df)
@@ -43,7 +43,7 @@ def load_all(source: str):
 
     feats = feature_names()
     cols = ID_COLS_LOAD + feats
-    df = pd.concat([load_split(s, columns=cols) for s in ("train", "val", "test")], ignore_index=True)
+    df = pd.concat([load_split(s, columns=cols, variant=variant) for s in ("train", "val", "test")], ignore_index=True)
     return df, feats
 
 
@@ -154,9 +154,10 @@ def main():
     ap.add_argument("--remap-seed", type=int, default=0,
                     help="graine du remappage des identifiants ; -1 = sans remappage")
     ap.add_argument("--out", default="data/predictions")
+    ap.add_argument("--variant", choices=["v2", "v3"], default="v3")
     args = ap.parse_args()
 
-    df, feats = load_all(args.source)
+    df, feats = load_all(args.source, args.variant)
     if args.plan:
         plan(df)
         return
@@ -192,8 +193,8 @@ def main():
         if args.source == "real":  # test strict : sans jumeau dans le train (leakage_report)
             from src.data.access import load_split, strict_test_mask
 
-            t = load_split("test", columns=["flow_id"])
-            t["strict"] = strict_test_mask().to_numpy()
+            t = load_split("test", columns=["flow_id"], variant=args.variant)
+            t["strict"] = strict_test_mask(args.variant).to_numpy()
             t["flow_id"] = t["flow_id"].astype(str)
             sd = pd.DataFrame({"flow_id": ids.astype(str), "y": y, "p": p}).merge(t, on="flow_id")
             sd = sd[sd["strict"]]
