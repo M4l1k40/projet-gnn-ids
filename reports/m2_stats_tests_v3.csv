@@ -1,0 +1,7 @@
+comparison,test,statistic,p_value_raw,detail,p_value_holm,p_value_bh
+mlp_feat_v3 vs mlp_only_long_v3,wilcoxon_pr_auc_seeds_42_46,0.0,0.0625,"median_diff=0.250581, n_pairs=5",0.25,0.0625
+mlp_feat_v3 vs mlp_only_long_v3,wilcoxon_f1_seeds_42_46,0.0,0.0625,"median_diff=0.442336, n_pairs=5",0.25,0.0625
+mlp_feat_v3 vs mlp_only_long_v3,mcnemar_seed42,5367.078142545743,0.0,"n01=3062, n10=12077, method=chi2_continuity",0.0,0.0
+mlp_feat_v3 vs xgb_bin_b0__v3,wilcoxon_pr_auc_seeds_42_46,0.0,0.0625,"median_diff=-0.022609, n_pairs=5",0.25,0.0625
+mlp_feat_v3 vs xgb_bin_b0__v3,wilcoxon_f1_seeds_42_46,0.0,0.0625,"median_diff=-0.045022, n_pairs=5",0.25,0.0625
+mlp_feat_v3 vs xgb_bin_b0__v3,mcnemar_seed42,21086.82748874355,0.0,"n01=27879, n10=2548, method=chi2_continuity",0.0,0.0
