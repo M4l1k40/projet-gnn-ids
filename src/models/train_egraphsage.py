@@ -156,6 +156,8 @@ def main():
     ap.add_argument("--out", default="data/predictions")
     ap.add_argument("--variant", choices=["v2", "v3"], default="v3")
     args = ap.parse_args()
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
 
     df, feats = load_all(args.source, args.variant)
     if args.plan:
