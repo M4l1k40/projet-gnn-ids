@@ -38,6 +38,7 @@ RF = ("rf_v3", "rf_bin_b0__rf")
 GAT = ("sage_gat_gcn", "gat_det_v3")
 GCN = ("sage_gat_gcn", "gcn_det_v3")
 SAGE = ("sage_gat_gcn", "sage_det_v3")
+GCN_W300 = ("sage_gat_gcn", "gcn_w300_det_v3")
 MLP_FEAT = ("e_graphsage", "mlp_feat_det_v3")  # E-GraphSAGE de M1 (graphe d'hôtes)
 MLP_ONLY = ("e_graphsage", "mlp_only_det_v3")  # même MLP sans graphe
 
@@ -47,7 +48,8 @@ PAIRS = [
     (MLP_FEAT, XGB),                          # E-GraphSAGE de M1 contre XGBoost
     (GCN, MLP_FEAT), (GAT, MLP_FEAT), (SAGE, MLP_FEAT),  # modèles M2 contre M1
     (MLP_FEAT, MLP_ONLY),                     # apport du graphe pour M1
-    (GCN, GAT), (GCN, SAGE), (GAT, SAGE),     # entre convolutions
+    (GCN, GAT), (GCN, SAGE), (GAT, SAGE),
+    (GCN_W300, GCN), (GCN_W300, XGB),     # entre convolutions
 ]
 NAMES = {"pr_auc": "PR-AUC", "tpr_at_fpr1": "TPR@FPR1%", "fpr_at_tpr95": "FPR@TPR95%"}
 

@@ -50,3 +50,5 @@ tmp_m1_det/
 backup_*/
 *.bak
 *.bak2
+
+handoff_*.zip

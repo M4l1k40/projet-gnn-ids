@@ -7,7 +7,8 @@ Auteur : M2 (évaluation). À relire par l'équipe avant assemblage du rapport f
 - **Test** : 631 557 flux, dont 52 200 attaques (8,27 %), identique pour tous les modèles.
 - **Graines** : 42 à 46 (5 par modèle). XGBoost et Random Forest disposent de 10 graines dans le tableau 2 ; les comparaisons appariées (tableau 3) n'utilisent que les graines 42 à 46.
 - **GNN (GraphSAGE, GAT, GCN)** : graphe d'hôtes (représentation A), fenêtres causales de 60 s avec un pas de 15 s, 25 % du train, accumulation de 8 snapshots par pas de gradient, clipping à 1,0, 15 époques au plus, early stopping (patience 5), exécution déterministe (1 thread, algorithmes déterministes). Le seuil de décision est choisi sur la validation.
-- **Incertitude** : bootstrap apparié par blocs temporels de 5 minutes (162 blocs non vides), 2000 tirages, sur la **différence** de métrique entre deux modèles. Deux intervalles à 95 % : blocs seuls, puis blocs et graines rééchantillonnés. Correction de Holm sur 14 comparaisons, par métrique.
+- **Incertitude** : bootstrap apparié par blocs temporels de 5 minutes (162 blocs non vides), 2000 tirages, sur la **différence** de métrique entre deux modèles. Deux intervalles à 95 % : blocs seuls, puis blocs et graines rééchantillonnés. Correction de Holm sur 16 comparaisons (dont 2 pour E4), par métrique.
+- **E4** : GCN réentraîné avec une fenêtre causale de 300 s (même protocole, 5 graines, 25 % du train, exécution déterministe), pas de glissement [à confirmer : 75 s attendu, soit W/4].
 
 ## 2. Résultats globaux (moyenne ± écart-type sur les graines)
 
@@ -27,24 +28,36 @@ Le F1 n'est pas comparé : il dépend d'un seuil qui varie d'une graine à l'aut
 
 | A | B | Δ | IC 95 % (blocs + graines) | p (Holm) |
 |---|---|---|---|---|
-| GCN | XGBoost | −0,0041 | [−0,0244 ; +0,0012] | 0,948 |
-| GAT | XGBoost | −0,0084 | [−0,0451 ; −0,0009] | 0,121 |
-| GraphSAGE | XGBoost | −0,0272 | [−0,1055 ; −0,0052] | 0,052 |
+| GCN | XGBoost | −0,0041 | [−0,0244 ; +0,0012] | 1,000 |
+| GAT | XGBoost | −0,0084 | [−0,0451 ; −0,0009] | 0,143 |
+| GraphSAGE | XGBoost | −0,0272 | [−0,1055 ; −0,0052] | 0,060 |
 | GCN | Random Forest | +0,0011 | [−0,0151 ; +0,0078] | 1,000 |
 | GAT | Random Forest | −0,0033 | [−0,0349 ; +0,0039] | 1,000 |
-| GraphSAGE | Random Forest | −0,0220 | [−0,0973 ; +0,0008] | 0,531 |
-| E-GraphSAGE (M1) | XGBoost | −0,0266 | [−0,0824 ; −0,0067] | 0,060 |
-| GCN | E-GraphSAGE (M1) | +0,0225 | [−0,0007 ; +0,0708] | 0,531 |
-| GAT | E-GraphSAGE (M1) | +0,0181 | [−0,0112 ; +0,0602] | 0,948 |
+| GraphSAGE | Random Forest | −0,0220 | [−0,0973 ; +0,0008] | 0,649 |
+| E-GraphSAGE (M1) | XGBoost | −0,0266 | [−0,0824 ; −0,0067] | 0,070 |
+| GCN | E-GraphSAGE (M1) | +0,0225 | [−0,0007 ; +0,0708] | 0,649 |
+| GAT | E-GraphSAGE (M1) | +0,0181 | [−0,0112 ; +0,0602] | 1,000 |
 | GraphSAGE | E-GraphSAGE (M1) | −0,0006 | [−0,0706 ; +0,0414] | 1,000 |
-| E-GraphSAGE (M1) | MLP sans graphe (M1) | +0,2526 | [+0,1014 ; +0,4302] | **0,014** |
-| GCN | GAT | +0,0044 | [−0,0024 ; +0,0255] | 0,948 |
-| GCN | GraphSAGE | +0,0231 | [+0,0028 ; +0,0895] | 0,150 |
-| GAT | GraphSAGE | +0,0187 | [−0,0059 ; +0,0811] | 0,861 |
+| E-GraphSAGE (M1) | MLP sans graphe (M1) | +0,2526 | [+0,1014 ; +0,4302] | **0,016** |
+| GCN | GAT | +0,0044 | [−0,0024 ; +0,0255] | 1,000 |
+| GCN | GraphSAGE | +0,0231 | [+0,0028 ; +0,0895] | 0,180 |
+| GAT | GraphSAGE | +0,0187 | [−0,0059 ; +0,0811] | 1,000 |
+| GCN, fenêtre 5 min | GCN, fenêtre 60 s | −0,0078 | [−0,0644 ; +0,0124] | 1,000 |
+| GCN, fenêtre 5 min | XGBoost | −0,0119 | [−0,0763 ; +0,0022] | 1,000 |
 
-Seule comparaison significative après correction : E-GraphSAGE contre le MLP sans graphe de M1 (PR-AUC et FPR@TPR95 %). Pour la valeur de cet écart, voir les réserves de la section 6.
+Seule comparaison significative après correction de Holm (16 comparaisons par métrique) : E-GraphSAGE contre le MLP sans graphe de M1, en PR-AUC et en FPR@TPR95 % (p Holm = 0,016 dans les deux cas). Pour la valeur de cet écart, voir les réserves de la section 6.
 
-## 4. Recall par attaque (seuil choisi sur la validation, moyenne sur 5 graines)
+### E4 : fenêtre de 5 minutes contre 60 s (GCN seulement)
+
+| Métrique | 5 min − 60 s (GCN) : Δ [IC 95 %] | 5 min (GCN) − XGBoost : Δ [IC 95 %] |
+|---|---|---|
+| PR-AUC | −0,0078 [−0,0644 ; +0,0124] | −0,0119 [−0,0763 ; +0,0022] |
+| TPR @ FPR 1 % | −0,0429 [−0,1781 ; +0,0095] | −0,0481 [−0,1967 ; +0,0030] |
+| FPR @ TPR 95 % | +0,0069 [−0,0053 ; +0,0244] | +0,0076 [−0,0003 ; +0,0280] |
+
+Les six comparaisons ont une p-value corrigée (Holm) de 1,000. **Aucune amélioration détectable avec la fenêtre de 5 minutes** ; les estimations vont même dans le sens d'une légère dégradation (PR-AUC d'environ 0,982 contre 0,990, valeur déduite de la différence), non significative. Conditions et limites : un seul modèle (GCN) ; la fenêtre de 60 s a été fixée a priori par la décision de l'équipe, non choisie sur la validation (aucun score de validation n'a été conservé pour comparer les deux fenêtres) : la fenêtre de 5 minutes est donc une analyse de sensibilité sur le test, qui ne modifie pas le choix retenu ; le cas « sans fenêtre » n'est pas évalué, son sens n'étant pas décidé à quatre.
+
+## 4. Recall par attaque (au seuil de décision de chaque famille de modèles, moyenne sur 5 graines)
 
 | Classe (flux de test) | XGBoost | RF | GCN | GAT | GraphSAGE | E-GraphSAGE (M1) |
 |---|---|---|---|---|---|---|
@@ -60,7 +73,7 @@ Seule comparaison significative après correction : E-GraphSAGE contre le MLP sa
 | Web Attack - XSS (66) | 0,970 | 0,906 | 0,858 | 0,821 | 0,858 | 0,827 |
 | Infiltration (9) | non interprété | | | | | |
 
-Ces recalls n'ont pas d'intervalle de confiance. Web Attack - XSS (66 flux) se lit avec prudence ; Infiltration (9 flux) n'est pas interprétable.
+Seuils de décision : fixe à 0,5 pour E-GraphSAGE (M1), maximisant le F1 sur la validation (par graine) pour les GNN de M2, calibré pour XGBoost (M4) : ils ne sont pas comparables entre familles. Ces recalls n'ont pas d'intervalle de confiance. Web Attack - XSS (66 flux) se lit avec prudence ; Infiltration (9 flux) n'est pas interprétable.
 
 ## 4 bis. Performance par jour (prédictions existantes, sans réentraînement)
 
@@ -101,33 +114,67 @@ Le test est le dernier quart de chaque journée (5 jours, du lundi 3 au vendredi
 
 Lectures :
 - **Classement versus seuil.** Le vendredi, le PR-AUC des GNN (0,994 à 0,997) égale celui des arbres, alors que leur rappel au seuil varie de 0,56 (GraphSAGE) à 0,97 (GAT) avec de grands écarts entre graines. Même constat pour E-GraphSAGE le mercredi (PR-AUC 0,980, rappel 0,70). Les GNN classent donc bien les flux ; une partie de leur retard en rappel vient du **seuil** choisi sur la validation, pas du pouvoir de classement. Les recalls par attaque de la section 4 sont à lire avec cette réserve.
-- **Points de fonctionnement non comparables.** Les arbres opèrent à un FPR de 0,3 à 1,3 % avec un rappel élevé, les GNN à un FPR proche de 0 avec un rappel plus faible : les seuils ne sont pas choisis de la même façon. Pour comparer, il faut des mesures à FPR ou TPR fixé (TPR@FPR, FPR@TPR), pas le rappel et le FPR bruts de ce tableau.
+- **Points de fonctionnement non comparables.** Les arbres opèrent à un FPR de 0,3 à 1,3 % avec un rappel élevé, les GNN à un FPR proche de 0 avec un rappel plus faible : les seuils ne sont pas choisis de la même façon. Pour comparer, il faut des mesures à FPR ou TPR fixé (TPR@FPR, FPR@TPR), pas le rappel et le FPR bruts de ce tableau (elles sont données plus bas).
 - **Jeudi** est le jour le plus difficile pour tous (PR-AUC de 0,86 à 0,96), mais il ne compte que 335 attaques, surtout du Web Brute Force : écarts peu fiables. GAT y a une graine avec un FPR élevé (0,055 ± 0,066).
 - **Lundi** mesure directement les fausses alertes sur du trafic entièrement bénin (127 538 flux) : environ 0,5 % pour XGBoost (de l'ordre de 640 flux), 1,3 % pour le Random Forest (environ 1 660), 0,6 % pour E-GraphSAGE, moins de 0,05 % pour les trois GNN (arrondi à 0,000). Ordres de grandeur calculés à partir de taux arrondis.
 - **Base-rate fallacy sur nos propres données.** Jeudi, avec 0,27 % d'attaques, un FPR de 0,5 % et un rappel de 0,99 donnent environ 620 fausses alertes pour 330 vraies détections pour XGBoost, soit une alerte vraie sur trois ; pour le Random Forest, environ une sur cinq (estimation à partir de taux arrondis).
 
+
+**Mesures à FPR global fixé (1 %), comparables entre familles de modèles.** Pour chaque modèle et chaque graine, le seuil est calé pour que 1 % de l'ensemble du bénin du test soit signalé, puis on lit le TPR et le FPR par jour. Le seuil est lu sur le test : c'est un **diagnostic** « à FPR égal », pas un réglage opérationnel.
+
+TPR par jour (moyenne ± écart-type sur 5 graines)
+
+| Modèle | Mar. 04 | Mer. 05 | Jeu. 06 | Ven. 07 |
+|---|---|---|---|---|
+| XGBoost | 0,997 ± 0,000 | 0,994 ± 0,001 | 0,995 ± 0,001 | 0,985 ± 0,000 |
+| RF | 0,985 ± 0,002 | 0,978 ± 0,003 | 0,970 ± 0,004 | 0,983 ± 0,000 |
+| GCN | 0,940 ± 0,043 | 0,987 ± 0,006 | 0,934 ± 0,040 | 0,985 ± 0,000 |
+| GAT | 0,809 ± 0,173 | 0,977 ± 0,012 | 0,915 ± 0,052 | 0,973 ± 0,027 |
+| GraphSAGE | 1,000 ± 0,000 | 0,979 ± 0,007 | 0,943 ± 0,045 | 0,908 ± 0,130 |
+| E-GraphSAGE (M1) | 1,000 ± 0,000 | 0,925 ± 0,072 | 0,954 ± 0,038 | 0,935 ± 0,036 |
+
+FPR par jour au même seuil global
+
+| Modèle | Lun. 03 | Mar. 04 | Mer. 05 | Jeu. 06 | Ven. 07 |
+|---|---|---|---|---|---|
+| XGBoost | 0,013 ± 0,000 | 0,007 ± 0,000 | 0,010 ± 0,000 | 0,009 ± 0,000 | 0,010 ± 0,000 |
+| RF | 0,011 ± 0,002 | 0,008 ± 0,001 | 0,010 ± 0,001 | 0,009 ± 0,001 | 0,009 ± 0,000 |
+| GCN | 0,000 ± 0,000 | 0,004 ± 0,002 | 0,007 ± 0,003 | 0,035 ± 0,004 | 0,001 ± 0,000 |
+| GAT | 0,000 ± 0,000 | 0,001 ± 0,002 | 0,004 ± 0,005 | 0,039 ± 0,008 | 0,001 ± 0,001 |
+| GraphSAGE | 0,001 ± 0,001 | 0,008 ± 0,002 | 0,014 ± 0,004 | 0,020 ± 0,008 | 0,005 ± 0,002 |
+| E-GraphSAGE (M1) | 0,012 ± 0,002 | 0,002 ± 0,001 | 0,005 ± 0,002 | 0,022 ± 0,004 | 0,007 ± 0,001 |
+
+Lectures :
+- **Une grande partie du retard au seuil de validation était un effet de seuil.** À FPR égal, le TPR du vendredi passe de 0,882 à 0,985 pour GCN (égal à XGBoost) et de 0,561 à 0,908 pour GraphSAGE. Les écarts par jour se resserrent nettement.
+- **Les arbres restent devant mardi et jeudi** pour GCN et GAT (mardi : GCN 0,940, GAT 0,809 ± 0,173 contre 0,997 ; jeudi : 0,934 et 0,915 contre 0,995), avec beaucoup de variabilité entre graines. Jeudi ne compte que 335 attaques. GraphSAGE et E-GraphSAGE atteignent 1,000 mardi (FTP-Patator et SSH-Patator), au niveau d'XGBoost.
+- **Les fausses alertes ne se répartissent pas pareil.** Au même seuil global, les arbres produisent 0,7 à 1,3 % de fausses alertes chaque jour, alors que les GNN en produisent presque aucune lundi et vendredi (0,000 à 0,001 pour GCN et GAT) mais 2 à 4 % jeudi (GCN 0,035, GAT 0,039). Leurs scores sur le bénin dépendent donc du jour : un seuil unique fonctionne de façon inégale dans le temps. La cause n'est pas établie.
+- **Précautions** : seuil lu sur le test, pas d'intervalle de confiance sur ces valeurs par jour, 5 graines.
+
 ## 5. Interprétation
 
-1. **Aucun modèle de graphe ne dépasse significativement les arbres sur le PR-AUC global.** GCN n'est pas distinguable de XGBoost (Δ = −0,004) ni du Random Forest (Δ = +0,001). GAT et GraphSAGE sont en retrait, sans que l'écart soit significatif après correction (p Holm = 0,121 et 0,052).
+1. **Aucun modèle de graphe ne dépasse significativement les arbres sur le PR-AUC global.** GCN n'est pas distinguable de XGBoost (Δ = −0,004, IC95 [−0,024 ; +0,001]) ni du Random Forest (Δ = +0,001, IC95 [−0,015 ; +0,008]). GAT et GraphSAGE sont en retrait, sans que l'écart soit significatif après correction (p Holm = 0,143 et 0,060).
 2. **Entre les trois convolutions, aucune différence n'est significative après correction.** GraphSAGE est le plus instable d'une graine à l'autre.
-3. **Le PR-AUC global masque des profils différents par attaque.** GCN et GAT égalent les arbres sur les plus gros volumes (DDoS, DoS Hulk) ; une explication par le contexte de voisinage est une hypothèse, non testée ici. En revanche, les GNN sont en retrait sur SSH-Patator, DoS slowloris, DoS Slowhttptest et les attaques web, et GraphSAGE et GCN sur PortScan. Le modèle E-GraphSAGE de M1 est complémentaire (très bon sur SSH-Patator, slowloris et PortScan, faible sur DDoS et Hulk). **Réserve importante** : ces rappels sont mesurés au seuil choisi sur la validation. La section 4 bis montre que, le vendredi, le PR-AUC des GNN égale celui des arbres alors que leur rappel au seuil varie de 0,56 à 0,97 : une partie des écarts par attaque vient du seuil, pas du pouvoir de classement.
-4. **La classe Bot (476 flux) n'est détectée par aucun modèle, arbres compris.** La cause (split, labels, nature de l'attaque) reste à établir avec M4.
+3. **Une fenêtre de 5 minutes n'apporte pas de gain détectable pour GCN** (section 3, E4).
+4. **Le PR-AUC global masque des profils différents par attaque.** GCN et GAT égalent les arbres sur les plus gros volumes (DDoS, DoS Hulk) ; une explication par le contexte de voisinage est une hypothèse, non testée ici. Les GNN sont en retrait sur SSH-Patator, DoS slowloris, DoS Slowhttptest et les attaques web, et GraphSAGE et GCN sur PortScan. Le modèle E-GraphSAGE de M1 est complémentaire (très bon sur SSH-Patator, slowloris et PortScan, faible sur DDoS et Hulk). **Réserve importante** : ces rappels sont mesurés au seuil de décision de chaque famille de modèles. À FPR égal (section 4 bis), les écarts par jour se resserrent nettement : une partie des écarts par attaque vient du seuil, pas du pouvoir de classement.
+5. **La classe Bot (476 flux) n'est détectée par aucun modèle au seuil de décision, arbres compris.** Selon M1, à FPR 1 %, son modèle de graphe d'hôtes en détecte 13 à 23 % alors que XGBoost et le MLP sans graphe n'en détectent aucun : ce serait le seul cas où le contexte de graphe aide (chiffre de M1, non recalculé par M2). La cause reste à établir avec M4 (split, labels ou nature de l'attaque).
 
 ## 6. Limites
 
 - **Faible puissance** : 5 graines et 162 blocs. « Pas de différence détectable » ne signifie pas « équivalent » : les intervalles n'excluent pas un avantage de XGBoost de l'ordre de 0,02 de PR-AUC.
 - **Comparaison arbres contre GNN déséquilibrée** : les GNN utilisent 25 % du train et des hyperparamètres ajustés sur un seul cas problématique (GraphSAGE, graine 44, sur la validation) ; XGBoost est tuné. L'écart observé peut en partie venir de là. Le protocole d'entraînement de M1 (100 % du train) diffère aussi.
 - **Consultation du test pendant la mise au point** : un diagnostic comparant deux réglages sur le test a été consulté. Le choix final (accumulation et clipping) repose sur la courbe de validation.
-- **Valeur du gain « graphe » chez M1** : le MLP sans graphe est très en dessous de XGBoost (PR-AUC 0,71 contre 0,99) malgré des features comparables. L'écart de +0,25 est donc mesuré par rapport à une référence sans graphe faible ; sa construction est à confirmer avec M1.
+- **Validation non représentative** (information de M1, à confirmer avec le tableau classe × bloc de M4) : elle ne contient ni DDoS, ni DoS Hulk, ni PortScan. Le seuil des GNN et l'arrêt anticipé ne reflètent donc pas la détection de ces classes, qui représentent l'essentiel des attaques du test.
+- **Seuils de décision hétérogènes** : seuil fixe de 0,5 non calibré pour E-GraphSAGE (M1), seuil maximisant le F1 sur la validation, par graine, pour les GNN de M2, seuil calibré pour XGBoost (M4). F1, rappels, FPR bruts et McNemar ne sont pas comparables entre ces familles ; seules les mesures à FPR ou TPR fixé le sont (TPR@FPR, FPR@TPR, section 4 bis). Les valeurs de M1 et de M2 à FPR 1 % concordent (E-GraphSAGE 0,936, IP+port 0,756, sans graphe 0,411, XGBoost 0,988, Random Forest 0,982). Ces mesures lisent le seuil sur le test : ce sont des diagnostics.
+- **Valeur du gain « graphe » chez M1** : le MLP sans graphe a le même code et le même entraînement que le modèle principal, sans l'embedding de graphe, mais s'arrête plus tard (patience 8, 80 époques au plus, contre 4 et 25 avec graphe). Il est très en dessous de XGBoost malgré des features comparables, et M1 ignore pourquoi. L'écart de +0,25 mesure donc l'apport du graphe dans ce montage seulement ; la comparaison pertinente pour E3 est celle avec XGBoost et le Random Forest.
+- **E4 partiel** : un seul modèle (GCN) et une seule autre fenêtre (5 min), fenêtre de 60 s fixée a priori et non choisie sur la validation.
+- **Fuite résiduelle bornée** : avec un pas de 15 s, un flux peut voir des flux jusqu'à 15 s plus tardifs (écart au guide, section 5.2).
 - **Représentativité du jeu de test** : environ 91,7 % des flux sont bénins, et seules 5 journées de CIC-IDS2017 sont concernées. Un score élevé ne prouve pas une bonne détection en conditions réelles.
-- **Recalls par attaque sans intervalle de confiance**, et au seuil de validation propre à chaque graine.
-- **Points de fonctionnement non comparables** entre arbres et GNN (seuils choisis différemment) : les rappels et FPR bruts ne servent pas à classer les modèles ; utiliser les mesures à FPR ou TPR fixé.
+- **Recalls par attaque sans intervalle de confiance**, au seuil de décision de chaque famille de modèles.
 
 ## 7. Ce qui n'est pas réalisé (côté M2)
 
-- **E4** (fenêtres causales) : seule l'analyse du coût des fenêtres de 60 s et 5 min sur la validation est faite, ainsi que la performance par jour (section 4 bis) ; aucun modèle n'a été évalué en 5 min ni sans fenêtre.
+- **E4** : seule la fenêtre de 5 minutes pour GCN est évaluée (section 3). Le cas « sans fenêtre » n'est pas évalué : son sens n'est pas décidé à quatre (règle R3). La performance par jour est faite (section 4 bis).
 - **E5** (généralisation par groupe) pour les GNN : non réalisé ; des prédictions XGBoost par split de groupe existent (M4).
 - **E2** (multiclasse) pour les GNN : non réalisé ; les modèles GNN sont binaires.
-- **GNNExplainer** : prototype livré à M1, testé sur un graphe aléatoire avec un modèle non entraîné, jamais appliqué à un modèle entraîné.
-- **Fiche de lecture de l'article** (El Mahdaouy et al.) et **section validité** : brouillons rédigés (`reports/m2_fiche_el_mahdaouy.md`, `reports/m2_section_validite.md`). Il reste à faire confirmer par M4 et M1 les points marqués « à confirmer » avant de consolider le rapport de fuite.
-- **Performance par jour** : réalisée (section 4 bis) à partir des prédictions existantes ; aucun modèle n'a été réentraîné pour E4.
+- **GNNExplainer** : le prototype de M2 (testé sur un graphe aléatoire) a été repris par M1 pour la version finale (PR #22). Selon M1, retirer les features jugées importantes fait chuter la prédiction bien plus que le hasard, mais ce n'est pas validé pour les flux voisins. Résultats attribués à M1, non recalculés par M2.
+- **Fiche de lecture et section validité** : brouillons rédigés (`reports/m2_fiche_el_mahdaouy.md`, `reports/m2_section_validite.md`). Les points marqués « à confirmer » attendent M4 et M1.
