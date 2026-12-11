@@ -62,7 +62,7 @@ Pour les GNN homogènes, le tableau de l'article liste comme limites le sur-liss
 | Auto-supervisé : isolation temporelle, masquage | MAE de M3 (règle R1) | côté M3 |
 | Explications pour l'analyste | GNNExplainer (prototype M2, version finale M1) | prototype seulement |
 
-**Illustration de la base-rate fallacy** (calcul de M2, hors article). Précision = TPR·π / (TPR·π + FPR·(1−π)), où π est la part d'attaques. Avec TPR = 0,95 et FPR = 0,0002 (ordre de grandeur de XGBoost dans notre test) : π = 8,27 % (notre test) donne une précision d'environ 0,998 ; π = 0,1 % (hypothèse de trafic réel) donne environ 0,83. Le même détecteur produit donc beaucoup plus de fausses alertes relatives en trafic réel, et notre test, riche en attaques, ne le montre pas.
+**Illustration de la base-rate fallacy** (calcul de M2, hors article). Précision = TPR·π / (TPR·π + FPR·(1−π)), où π est la part d'attaques. Avec TPR = 0,95 et FPR = 0,0002 (ordre de grandeur de XGBoost dans notre test) : π = 8,27 % (notre test) donne une précision d'environ 0,998 ; π = 0,1 % (hypothèse de trafic réel) donne environ 0,83. Le même détecteur produit donc beaucoup plus de fausses alertes relatives en trafic réel, et notre test, riche en attaques, ne le montre pas. Notre propre test en donne pourtant un aperçu : le jeudi, seulement 0,27 % des flux sont des attaques (335 sur 123 644). Avec un FPR de 0,5 % et un rappel de 0,99 au seuil de validation, XGBoost produit environ 620 fausses alertes pour 330 vraies détections, soit à peu près une alerte vraie sur trois (estimation à partir de taux arrondis ; voir `m2_section_resultats.md`, section 4 bis).
 
 ## 6. Liens avec les autres membres
 
