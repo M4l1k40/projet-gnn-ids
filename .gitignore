@@ -43,3 +43,10 @@ reports/rf_v3/*seed*
 reports/multiclass_v3_multi/*seed*
 .github/copilot-instructions.md
 *.zip
+
+tmp_diag/
+tmp_det/
+tmp_m1_det/
+backup_*/
+*.bak
+*.bak2

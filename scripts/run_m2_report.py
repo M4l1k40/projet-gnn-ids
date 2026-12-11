@@ -18,6 +18,18 @@ from src.eval.stats import (
 )
 
 
+PROVISIONAL_V3_VARIANTS: list[tuple[str, str]] = [
+    ("e_graphsage", "mlp_feat_v3"),
+    ("e_graphsage", "mlp_only_long_v3"),
+    ("e_graphsage", "e6_B1_v3"),
+    ("xgboost_v3", "xgb_bin_b0__v3"),
+    ("sage_gat_gcn", "sage_v3"),
+    ("sage_gat_gcn", "gat_v3"),
+    ("sage_gat_gcn", "gcn_v3"),
+    ("rf_v3", "rf_bin_b0__rf"),
+]
+
+
 def fast_f1(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     yt = y_true == 1
     yp = y_pred == 1
@@ -49,6 +61,54 @@ def choose_output_dir() -> Path:
     return fallback
 
 
+def collect_target_variants(entries: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """Conserve les variantes V3 provisoires et ajoute automatiquement les tags *_det_v3 disponibles."""
+    variants: list[tuple[str, str]] = list(PROVISIONAL_V3_VARIANTS)
+    seen = set(variants)
+    for item in entries:
+        key = (str(item.get("model_dir", "")), str(item.get("tag", "")))
+        if key[1].endswith("_det_v3") and key not in seen:
+            variants.append(key)
+            seen.add(key)
+    return variants
+
+
+def collect_comparison_pairs(
+    available_keys: set[tuple[str, str]],
+) -> list[tuple[tuple[str, str], tuple[str, str]]]:
+    """Construit les paires de comparaison sur la référence V3 et les paires *_det_v3 quand présentes."""
+    candidate_pairs: list[tuple[tuple[str, str], tuple[str, str]]] = [
+        (("e_graphsage", "mlp_feat_v3"), ("e_graphsage", "mlp_only_long_v3")),
+        (("e_graphsage", "mlp_feat_v3"), ("xgboost_v3", "xgb_bin_b0__v3")),
+        (("e_graphsage", "mlp_feat_det_v3"), ("e_graphsage", "mlp_only_det_v3")),
+        (("e_graphsage", "mlp_feat_det_v3"), ("xgboost_v3", "xgb_bin_b0__v3")),
+        (("e_graphsage", "mlp_feat_det_v3"), ("e_graphsage", "mlp_feat_v3")),
+        (("e_graphsage", "mlp_only_det_v3"), ("e_graphsage", "mlp_only_long_v3")),
+        (("e_graphsage", "e6_B1_det_v3"), ("e_graphsage", "e6_B1_v3")),
+        # E1/E3 : modèles M2 contre arbres et contre E-GraphSAGE de M1
+        (("sage_gat_gcn", "gat_v3"), ("xgboost_v3", "xgb_bin_b0__v3")),
+        (("sage_gat_gcn", "gcn_v3"), ("xgboost_v3", "xgb_bin_b0__v3")),
+        (("sage_gat_gcn", "sage_v3"), ("xgboost_v3", "xgb_bin_b0__v3")),
+        (("sage_gat_gcn", "gat_v3"), ("rf_v3", "rf_bin_b0__rf")),
+        (("sage_gat_gcn", "gcn_v3"), ("rf_v3", "rf_bin_b0__rf")),
+        (("sage_gat_gcn", "gat_v3"), ("e_graphsage", "mlp_feat_v3")),
+        (("sage_gat_gcn", "gat_v3"), ("sage_gat_gcn", "gcn_v3")),
+        # Versions déterministes (protocole final)
+        (("sage_gat_gcn", "gat_det_v3"), ("xgboost_v3", "xgb_bin_b0__v3")),
+        (("sage_gat_gcn", "gcn_det_v3"), ("xgboost_v3", "xgb_bin_b0__v3")),
+        (("sage_gat_gcn", "sage_det_v3"), ("xgboost_v3", "xgb_bin_b0__v3")),
+        (("sage_gat_gcn", "gat_det_v3"), ("rf_v3", "rf_bin_b0__rf")),
+        (("sage_gat_gcn", "gcn_det_v3"), ("rf_v3", "rf_bin_b0__rf")),
+        (("sage_gat_gcn", "gat_det_v3"), ("e_graphsage", "mlp_feat_det_v3")),
+        (("sage_gat_gcn", "gat_det_v3"), ("sage_gat_gcn", "gcn_det_v3")),
+    ]
+    return [
+        (left, right)
+        for left, right in candidate_pairs
+        if left in available_keys and right in available_keys
+    ]
+
+
 def main(
     seeds: tuple[int, ...] = (42, 43, 44, 45, 46),
     block_size: int = 5000,
@@ -58,9 +118,18 @@ def main(
     out_dir = choose_output_dir()
 
     print("[1/4] Chargement et évaluation multi-graines...")
-    entries = load_prediction_files(model_dirs=["e_graphsage", "xgboost_v3"], include_test_meta=True)
+    entries = load_prediction_files(model_dirs=["e_graphsage", "xgboost_v3", "sage_gat_gcn", "rf_v3"], include_test_meta=True)
     per_seed_df = evaluate_entries(entries)
     summary_df = aggregate_by_group(per_seed_df)
+
+    det_tags = sorted(
+        {
+            str(e.get("tag"))
+            for e in entries
+            if str(e.get("tag", "")).endswith("_det_v3")
+        }
+    )
+    print(f"Tags déterministes *_det_v3 détectés : {det_tags if det_tags else 'aucun (référence V3 provisoire active)'}")
 
     print("[2/4] Calcul du recall par type d'attaque...")
     atk_records: list[dict[str, Any]] = []
@@ -92,12 +161,7 @@ def main(
         atk_agg = pd.DataFrame()
 
     print("[3/4] Bootstrap en blocs temporels...")
-    target_variants = [
-        ("e_graphsage", "mlp_feat_v3"),
-        ("e_graphsage", "mlp_only_long_v3"),
-        ("e_graphsage", "e6_B1_v3"),
-        ("xgboost_v3", "xgb_bin_b0__v3"),
-    ]
+    target_variants = collect_target_variants(entries)
     entry_lookup = {(e["model_dir"], e["tag"], e["seed"]): e["df"] for e in entries}
 
     boot_rows: list[dict[str, Any]] = []
@@ -106,7 +170,6 @@ def main(
             df_s = entry_lookup.get((m_dir, tag, s))
             if df_s is None or df_s.empty:
                 continue
-            # Sous-dataframe léger trié une seule fois par ts_end
             slim = (
                 df_s[["ts_end", "y_true", "y_pred", "score"]]
                 .sort_values("ts_end", kind="mergesort")
@@ -158,10 +221,8 @@ def main(
         ].sort_values("seed")
         return sub[col].tolist()
 
-    pairs = [
-        (("e_graphsage", "mlp_feat_v3"), ("e_graphsage", "mlp_only_long_v3")),
-        (("e_graphsage", "mlp_feat_v3"), ("xgboost_v3", "xgb_bin_b0__v3")),
-    ]
+    available_keys = {(str(e["model_dir"]), str(e["tag"])) for e in entries}
+    pairs = collect_comparison_pairs(available_keys)
 
     test_rows: list[dict[str, Any]] = []
     for left_key, right_key in pairs:
@@ -226,8 +287,16 @@ def main(
     boot_df.to_csv(out_dir / "m2_block_bootstrap_v3.csv", index=False)
     stats_df.to_csv(out_dir / "m2_stats_tests_v3.csv", index=False)
 
+    status_note = (
+        f"Tags déterministes actifs : {', '.join(det_tags)}."
+        if det_tags
+        else "En attente des runs déterministes *_det_v3 : les variantes *_v3 sont conservées comme référence provisoire."
+    )
+
     md_lines = [
         "# Synthèse Évaluation M2 — Variantes V3",
+        "",
+        f"> Note méthodologique : {status_note}",
         "",
         "## 1. Tableau comparatif multi-graines (test complet et test strict)",
         "",
