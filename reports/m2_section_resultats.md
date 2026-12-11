@@ -84,4 +84,5 @@ Ces recalls n'ont pas d'intervalle de confiance. Web Attack - XSS (66 flux) se l
 - **E5** (généralisation par groupe) pour les GNN : non réalisé ; des prédictions XGBoost par split de groupe existent (M4).
 - **E2** (multiclasse) pour les GNN : non réalisé ; les modèles GNN sont binaires.
 - **GNNExplainer** : prototype livré à M1, testé sur un graphe aléatoire avec un modèle non entraîné, jamais appliqué à un modèle entraîné.
-- **Fiche de lecture de l'article** (El Mahdaouy et al.) et **section validité / rapport de fuite consolidé** : non rédigés.
+- **Fiche de lecture de l'article** (El Mahdaouy et al.) et **section validité** : brouillons rédigés (`reports/m2_fiche_el_mahdaouy.md`, `reports/m2_section_validite.md`). Il reste à faire confirmer par M4 et M1 les points marqués « à confirmer » avant de consolider le rapport de fuite.
+- **Performance par jour** : script prêt (`scripts/run_m2_perf_over_time.py`), résultats à intégrer une fois le script lancé.
