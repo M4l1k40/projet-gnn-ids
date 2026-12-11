@@ -8,7 +8,7 @@ Auteur : M2 (évaluation). À relire par l'équipe avant assemblage du rapport f
 - **Graines** : 42 à 46 (5 par modèle). XGBoost et Random Forest disposent de 10 graines dans le tableau 2 ; les comparaisons appariées (tableau 3) n'utilisent que les graines 42 à 46.
 - **GNN (GraphSAGE, GAT, GCN)** : graphe d'hôtes (représentation A), fenêtres causales de 60 s avec un pas de 15 s, 25 % du train, accumulation de 8 snapshots par pas de gradient, clipping à 1,0, 15 époques au plus, early stopping (patience 5), exécution déterministe (1 thread, algorithmes déterministes). Le seuil de décision est choisi sur la validation.
 - **Incertitude** : bootstrap apparié par blocs temporels de 5 minutes (162 blocs non vides), 2000 tirages, sur la **différence** de métrique entre deux modèles. Deux intervalles à 95 % : blocs seuls, puis blocs et graines rééchantillonnés. Correction de Holm sur 16 comparaisons (dont 2 pour E4), par métrique.
-- **E4** : GCN réentraîné avec une fenêtre causale de 300 s (même protocole, 5 graines, 25 % du train, exécution déterministe), pas de glissement [à confirmer : 75 s attendu, soit W/4].
+- **E4** : GCN réentraîné avec une fenêtre causale de 300 s (même protocole, 5 graines, 25 % du train, exécution déterministe), pas de glissement de 75 s (W/4).
 
 ## 2. Résultats globaux (moyenne ± écart-type sur les graines)
 
