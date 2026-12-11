@@ -29,7 +29,7 @@ Les NIDS classiques classent chaque flux isolément, ce qui rate les attaques di
 | | Article | Ce projet |
 |---|---|---|
 | Nœud | (IP, port) | IP (noyau) ; (IP, port) en ablation E6 |
-| Remappage des IP | Aléatoire vers 172.16.x.x | Permutation aléatoire des identifiants de nœud, aucune IP dans les features. Effet attendu faible (features de nœud constantes, agrégation par moyenne), mais non démontré : les contrôles avec et sans remappage n'ont pas été refaits en mode déterministe |
+| Remappage des IP | Aléatoire vers 172.16.x.x | Permutation aléatoire des identifiants de nœud, aucune IP dans les features. À poids fixés, le supprimer ne change aucun score de test (écart nul, graine 42, hôtes et IP+port) ; ablation avec réentraînement au §6 |
 | Message | Lecture ambiguë (point 1) | `node_edge` (défaut) : `ReLU(W [hᵤ ; e_uv])` ; `edge_only` (lecture littérale) en ablation. Propagation dans les deux sens |
 | Voisinage et mémoire | Complet, graphe entier | Snapshots **causaux** (contexte `ts_end` ≤ t), fenêtre 60 s, pas 15 s, à la place de NeighborLoader (16 Go). Au sein d'un pas, un flux peut voir des flux jusqu'à 15 s plus tardifs : fuite bornée, écart au §5.2 du guide (mesurée à 0,5 s dans une mesure antérieure), à valider à quatre (décisions 14 et 15) |
 | Split | Aléatoire 70/30 | Chronologique par segment d'attaque (V3), gap 3 min ; test complet et test strict (`seen_in_train == False`) |
@@ -54,6 +54,7 @@ Les valeurs XGBoost et Random Forest sont reprises des rapports de M4, non recal
 
 - **Graphe contre MLP sans graphe** : écart net (le pire cas du graphe est au-dessus du meilleur cas du MLP). Le MLP reste très en dessous de XGBoost sur les mêmes features, donc il est peut-être mal optimisé dans ce montage (snapshots comme lots) : la comparaison vaut pour un MLP entraîné dans le même montage.
 - **Hôtes contre IP+port (E6)** : hôtes meilleur sur 4 graines sur 5 (test complet) et 3 sur 5 (test strict, plages qui se chevauchent). Écart indicatif, non testé statistiquement ici (protocole de M2).
+- **Remappage (E6)** : réentraînés sans remappage, hôtes 0,860 (0,754–0,933) et IP+port 0,655 (0,489–0,882). Le modèle ne dépendant pas de la numérotation des nœuds, cet écart est probablement dû à la variabilité d'entraînement : la plage étroite du modèle principal la sous-estime sans doute. Hôtes reste devant IP+port dans les deux cas.
 - **Face à XGBoost et au Random Forest** : le graphe reste en dessous au global.
 - **Par attaque** (diagnostic, seuil pris sur le test) : le graphe d'hôtes détecte 13 à 23 % des flux Bot, contre 0 % pour le MLP sans graphe et pour XGBoost. Le graphe IP+port donne 99,6 % sur une seule graine et 0 % sur quatre : résultat non fiable. La détection de DoS Hulk et de DDoS varie selon la graine.
 - **Entraînement** : courbes dans `reports/figures/training_curves_v3.png`. La validation V3 ne contient ni DDoS, ni DoS Hulk, ni PortScan : sa PR-AUC n'est pas représentative du test complet.

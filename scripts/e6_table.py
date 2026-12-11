@@ -12,6 +12,8 @@ MODELS = {
     "mlp_feat_det_v3": "Graphe hôtes (principal)",
     "e6_B1_det_v3": "Graphe IP+port",
     "mlp_only_det_v3": "MLP sans graphe",
+    "e6_A2_det_v3": "Graphe hôtes sans remappage",
+    "e6_B2_det_v3": "Graphe IP+port sans remappage",
 }
 SEEDS = range(42, 47)
 
