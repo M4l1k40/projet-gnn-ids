@@ -14,3 +14,13 @@ MLP sans graphe,mlp_only_det_v3,43,0.3979,0.7235,0.953,0.6089,0.768
 MLP sans graphe,mlp_only_det_v3,44,0.3951,0.708,0.9533,0.6184,0.7732
 MLP sans graphe,mlp_only_det_v3,45,0.3947,0.6836,0.9452,0.5973,0.7462
 MLP sans graphe,mlp_only_det_v3,46,0.355,0.6768,0.9495,0.5757,0.7479
+Graphe hôtes sans remappage,e6_A2_det_v3,42,0.8672,0.939,0.9929,0.8239,0.9329
+Graphe hôtes sans remappage,e6_A2_det_v3,43,0.9326,0.9689,0.995,0.9136,0.9651
+Graphe hôtes sans remappage,e6_A2_det_v3,44,0.7542,0.9325,0.9919,0.8139,0.9196
+Graphe hôtes sans remappage,e6_A2_det_v3,45,0.8535,0.9434,0.9925,0.8204,0.9396
+Graphe hôtes sans remappage,e6_A2_det_v3,46,0.8909,0.9492,0.9941,0.8298,0.9418
+Graphe IP+port sans remappage,e6_B2_det_v3,42,0.5181,0.8249,0.9768,0.7215,0.8902
+Graphe IP+port sans remappage,e6_B2_det_v3,43,0.4894,0.8254,0.9792,0.7214,0.9002
+Graphe IP+port sans remappage,e6_B2_det_v3,44,0.8819,0.9465,0.9908,0.817,0.9121
+Graphe IP+port sans remappage,e6_B2_det_v3,45,0.6286,0.7859,0.9623,0.5627,0.7519
+Graphe IP+port sans remappage,e6_B2_det_v3,46,0.7585,0.8726,0.9806,0.7101,0.883
