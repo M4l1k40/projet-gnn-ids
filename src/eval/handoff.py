@@ -82,6 +82,7 @@ def build_package(
     out_zip,
     seeds: list[int] | None = None,
     tag_contains: str = "det_v3",
+    exclude: tuple = ("w300",),
     expected_rows: int | None = None,
     expected_attack_rate: float | None = None,
     reader=pd.read_parquet,
@@ -89,7 +90,7 @@ def build_package(
     """Contrôle les fichiers de `pred_dir/model_dir`, écrit le zip, renvoie le manifeste."""
     files = [
         f for f in sorted((Path(pred_dir) / model_dir).glob("*.parquet"))
-        if tag_contains in _tag(f)
+        if tag_contains in _tag(f) and not any(x in _tag(f) for x in exclude)
     ]
     items, ref_fp = [], None
     for f in files:

@@ -32,6 +32,7 @@ def test_paquet_complet(tmp_path):
         _write(d, f"gcn_det_v3_seed{seed}.parquet", seed)
         _write(d, f"gat_det_v3_seed{seed}.parquet", seed)
     _write(d, "gcn_v3_seed42.parquet", 42)  # ancienne version non déterministe : ignorée
+    _write(d, "gcn_w300_det_v3_seed42.parquet", 42)  # essai fenêtre 5 min (E4) : exclu du paquet
     out = tmp_path / "handoff_test.zip"
     m = build_package(tmp_path / "predictions", "sage_gat_gcn", out,
                       expected_rows=50, expected_attack_rate=0.2)
@@ -43,6 +44,7 @@ def test_paquet_complet(tmp_path):
     assert "handoff_test/MANIFEST.csv" in names and "handoff_test/LISEZMOI_M2.md" in names
     assert "handoff_test/gcn_det_v3_seed42.parquet" in names
     assert "handoff_test/gcn_v3_seed42.parquet" not in names
+    assert "handoff_test/gcn_w300_det_v3_seed42.parquet" not in names
 
 
 def test_filtre_graines(tmp_path):
