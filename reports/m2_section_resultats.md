@@ -170,6 +170,43 @@ Lectures :
 - **Les fausses alertes ne se répartissent pas pareil.** Au même seuil global, les arbres produisent 0,7 à 1,3 % de fausses alertes chaque jour, alors que les GNN en produisent presque aucune lundi et vendredi (0,000 à 0,001 pour GCN et GAT) mais 2 à 4 % jeudi (GCN 0,035, GAT 0,039). Leurs scores sur le bénin dépendent donc du jour : un seuil unique fonctionne de façon inégale dans le temps. La cause n'est pas établie.
 - **Précautions** : seuil lu sur le test, pas d'intervalle de confiance sur ces valeurs par jour, 5 graines.
 
+## 4 ter. E2 : classification multiclasse (GCN seul)
+
+Protocole de M4 (`reports/multiclass_v3.md`) : 11 classes, décision par argmax, Macro-F1 avec et sans Bot, MCC, test complet et test strict. GCN avec les mêmes réglages que le binaire (fenêtre 60 s, pas 15 s, 15 époques au plus, patience 5, accumulation 8, clipping 1,0, exécution déterministe), 5 graines. **Entraînement différent de celui des arbres** : tous les snapshots contenant une attaque sont conservés (sinon les classes rares disparaissent) avec 25 % des snapshots bénins ; poids de classes N/(K·n) calculés sur ces flux conservés, non sur le train complet ; arrêt anticipé sur le macro-F1 de validation, calculé sur les seules classes présentes en validation.
+
+| Vue | Modèle | Macro-F1 avec Bot | Macro-F1 sans Bot | MCC |
+|---|---|---|---|---|
+| Test complet | XGBoost (M4) | 0,7542 ± 0,0009 | 0,8296 ± 0,0010 | 0,9631 ± 0,0011 |
+| Test complet | Random Forest (M4) | 0,7343 ± 0,0028 | 0,8078 ± 0,0030 | 0,9126 ± 0,0036 |
+| Test complet | GCN (M2, 5 graines) | 0,6107 ± 0,0565 | 0,6712 ± 0,0625 | 0,8120 ± 0,0816 |
+| Test strict | XGBoost (M4) | 0,6914 ± 0,0023 | 0,7606 ± 0,0025 | 0,9360 ± 0,0019 |
+| Test strict | Random Forest (M4) | 0,6699 ± 0,0042 | 0,7369 ± 0,0046 | 0,8888 ± 0,0037 |
+| Test strict | GCN (M2, 5 graines) | 0,6186 ± 0,0403 | 0,6795 ± 0,0450 | 0,8467 ± 0,0864 |
+
+Rappel et F1 par classe de GCN, **graine 42 seulement**, test complet :
+
+| Classe | Support | Rappel | F1 |
+|---|---|---|---|
+| BENIGN | 579 357 | 0,972 | 0,985 |
+| DDoS | 12 501 | 1,000 | 0,999 |
+| DoS slowloris | 714 | 0,990 | 0,967 |
+| FTP-Patator | 1 579 | 0,946 | 0,781 |
+| SSH-Patator | 1 192 | 0,866 | 0,836 |
+| PortScan | 20 046 | 0,999 | 0,836 |
+| Web Attack - Brute Force | 260 | 0,904 | 0,812 |
+| DoS Hulk | 14 152 | 0,595 | 0,746 |
+| DoS Slowhttptest | 1 205 | 0,894 | 0,250 |
+| Bot | 476 | 0,040 | 0,005 |
+| Web Attack - XSS | 66 | 0,000 | 0,000 |
+
+Lectures :
+- **GCN est nettement derrière XGBoost et le Random Forest** en multiclasse : macro-F1 de 0,61 contre 0,75 et 0,73 sur le test complet, MCC de 0,81 contre 0,96 et 0,91 ; sur le test strict, 0,62 contre 0,69 et 0,67, et un MCC de 0,85 contre 0,94 et 0,89. Il est aussi beaucoup moins stable d'une graine à l'autre (écarts-types de 0,04 à 0,09 contre 0,005 au plus pour les arbres).
+- **L'arrêt anticipé est instable** : la meilleure époque va de 3 à 12 selon la graine (9, 12, 8, 3 et 5 pour les graines 42 à 46), et le macro-F1 de validation oscille fortement (de 0,41 à 0,68 pour la graine 42). La validation ne contient pas toutes les classes (information de M1).
+- **Bot est détecté à environ 0 %** (rappel 0,04, graine 42), comme chez les arbres, ce qui est cohérent avec le diagnostic de M4 (labels et découpage).
+- **Profil des erreurs (graine 42)** : PortScan a un rappel de 0,999 mais un F1 de 0,836, soit une précision d'environ 0,72 (déduite) : beaucoup de faux positifs. DoS Slowhttptest a un rappel de 0,894 mais un F1 de 0,250, soit une précision d'environ 0,15 (déduite), ce qui est cohérent avec une confusion DoS Hulk vers Slowhttptest (le rappel de Hulk n'est que de 0,595) ; la matrice de confusion n'a pas été examinée. XSS (66 flux) n'est jamais reconnu.
+- **Le MCC de GCN monte sur le test strict** (0,812 contre 0,847), à l'inverse des arbres (0,963 contre 0,936). Hypothèse non testée : le test strict retire 98,5 % des flux PortScan (M4), classe où GCN produit beaucoup de faux positifs.
+- **Précautions** : comparaison descriptive, sans test statistique ; 5 graines ; entraînement différent de celui des arbres (voir plus haut) ; hyperparamètres non ajustés pour le multiclasse ; GraphSAGE et GAT non évalués en multiclasse.
+
 ## 5. Interprétation
 
 1. **Aucun modèle de graphe ne dépasse significativement les arbres sur le PR-AUC global.** GCN n'est pas distinguable de XGBoost (Δ = −0,004, IC95 [−0,024 ; +0,001]) ni du Random Forest (Δ = +0,001, IC95 [−0,015 ; +0,008]). GAT et GraphSAGE sont en retrait, sans que l'écart soit significatif après correction (p Holm = 0,143 et 0,060). Sur le test strict, l'écart se resserre (section 2 bis : GCN 0,985 contre 0,987 pour XGBoost en PR-AUC, valeurs ponctuelles sans intervalle).
@@ -177,6 +214,7 @@ Lectures :
 3. **Une fenêtre de 5 minutes n'apporte pas de gain détectable pour GCN** (section 3, E4).
 4. **Le PR-AUC global masque des profils différents par attaque.** GCN et GAT égalent les arbres sur les plus gros volumes (DDoS, DoS Hulk) ; une explication par le contexte de voisinage est une hypothèse, non testée ici. Les GNN sont en retrait sur SSH-Patator, DoS slowloris, DoS Slowhttptest et les attaques web, et GraphSAGE et GCN sur PortScan. Le modèle E-GraphSAGE de M1 est complémentaire (très bon sur SSH-Patator, slowloris et PortScan, faible sur DDoS et Hulk). **Réserve importante** : ces rappels sont mesurés au seuil de décision de chaque famille de modèles. À FPR égal (section 4 bis), les écarts par jour se resserrent nettement : une partie des écarts par attaque vient du seuil, pas du pouvoir de classement.
 5. **La classe Bot (476 flux) a un rappel nul pour tous les modèles au seuil de décision, arbres compris, et ce n'est pas une faiblesse des modèles.** Selon M4 (diagnostic du plus proche voisin et audit des labels, non revérifiés par M2) : l'audit classe 490 des 1 956 flux Bot comme « Botnet - Attempted » (tentatives sans contrôle abouti), et 474 des 476 flux Bot du test sont dans ce cas ; leur plus proche voisin du train a toujours un label différent, à une distance médiane de 3·10⁻⁵ (quasi identique au bénin) ; avec les labels corrigés `v2`, le rappel binaire sur ces 476 flux passe de 0 à 0,9958. Le test contient en outre la fin chronologique du segment (jusqu'à 12:57, soit 113 minutes après la fenêtre officielle 10:02–11:02). La cause est donc l'étiquetage d'origine combiné au découpage temporel. Le résultat de M1 (le graphe d'hôtes détecterait 13 à 23 % de Bot à FPR 1 %) est à lire avec prudence vu ce bruit, et n'est pas recalculé par M2.
+6. **En multiclasse (E2), GCN est nettement derrière les arbres et instable** (section 4 ter) : le gain éventuel du contexte de graphe ne se retrouve pas sur la tâche à 11 classes, avec un entraînement non ajusté et un arrêt anticipé fragile. Il ne permet pas de conclure sur l'architecture.
 
 ## 6. Limites
 
@@ -191,6 +229,7 @@ Lectures :
 - **Quasi-doublons entre train et test** (M4) : 22,7 % des flux bénins du test ont un vecteur identique dans le train (PortScan 98,5 %, SSH 45 %, FTP 31 %). Les résultats du test complet sont donc optimistes pour ces classes ; le test strict (`seen_in_train == False`) est présenté en section 2 bis (PR-AUC et TPR à FPR 1 % seulement, sans intervalle de confiance).
 - **Normaliseur** : environ 35 flux corrompus du train écrasent plusieurs colonnes (M4). Sans effet pour RF et XGBoost, potentiellement gênant pour les GNN, qui n'ont pas été réentraînés avec le correctif log-z (`scaler_v3_logz`, à valider à quatre) : une partie de l'écart arbres contre GNN peut venir de là.
 - **Labels d'origine** (non corrigés) : l'audit de M4 reste une analyse de sensibilité, avec des règles heuristiques non vérifiées sur PCAP.
+- **E2 non comparable à armes égales** : entraînement multiclasse différent de celui des arbres (snapshots d'attaque tous conservés, 25 % des snapshots bénins, poids de classes sur ces flux), hyperparamètres du binaire repris sans réglage, GCN seul, pas de test statistique.
 - **Représentativité du jeu de test** : environ 91,7 % des flux sont bénins, et seules 5 journées de CIC-IDS2017 sont concernées. Un score élevé ne prouve pas une bonne détection en conditions réelles.
 - **Recalls par attaque sans intervalle de confiance**, au seuil de décision de chaque famille de modèles.
 
@@ -198,6 +237,6 @@ Lectures :
 
 - **E4** : seule la fenêtre de 5 minutes pour GCN est évaluée (section 3). Le cas « sans fenêtre » n'est pas évalué : son sens n'est pas décidé à quatre (règle R3). La performance par jour est faite (section 4 bis).
 - **E5** (généralisation par groupe) pour les GNN : non réalisé ; des prédictions XGBoost par split de groupe existent (M4).
-- **E2** (multiclasse) pour les GNN : non réalisé ; les modèles GNN sont binaires.
+- **E2** (multiclasse) pour les GNN : réalisé pour GCN seul, 5 graines (section 4 ter) ; GraphSAGE et GAT ne sont pas évalués en multiclasse.
 - **GNNExplainer** : le prototype de M2 (testé sur un graphe aléatoire) a été repris par M1 pour la version finale (PR #22). Selon M1, retirer les features jugées importantes fait chuter la prédiction bien plus que le hasard, mais ce n'est pas validé pour les flux voisins. Résultats attribués à M1, non recalculés par M2.
 - **Fiche de lecture et section validité** : brouillons rédigés (`reports/m2_fiche_el_mahdaouy.md`, `reports/m2_section_validite.md`). Les points marqués « à confirmer » attendent M4 et M1.
