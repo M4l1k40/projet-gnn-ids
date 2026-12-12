@@ -8,7 +8,7 @@ Auteur : M2 (évaluation). À relire par l'équipe avant assemblage du rapport f
 - **Graines** : 42 à 46 (5 par modèle). XGBoost et Random Forest disposent de 10 graines dans le tableau 2 ; les comparaisons appariées (tableau 3) n'utilisent que les graines 42 à 46.
 - **GNN (GraphSAGE, GAT, GCN)** : graphe d'hôtes (représentation A), fenêtres causales de 60 s avec un pas de 15 s, 25 % du train, accumulation de 8 snapshots par pas de gradient, clipping à 1,0, 15 époques au plus, early stopping (patience 5), exécution déterministe (1 thread, algorithmes déterministes). Le seuil de décision est choisi sur la validation.
 - **Incertitude** : bootstrap apparié par blocs temporels de 5 minutes (162 blocs non vides), 2000 tirages, sur la **différence** de métrique entre deux modèles. Deux intervalles à 95 % : blocs seuls, puis blocs et graines rééchantillonnés. Correction de Holm sur 16 comparaisons (dont 2 pour E4), par métrique.
-- **E4** : GCN réentraîné avec une fenêtre causale de 300 s (même protocole, 5 graines, 25 % du train, exécution déterministe), pas de glissement de 75 s (W/4).
+- **E4** : GCN réentraîné avec une fenêtre causale de 300 s (même protocole, 5 graines, 25 % du train, exécution déterministe), pas de glissement [à confirmer : 75 s attendu, soit W/4].
 
 ## 2. Résultats globaux (moyenne ± écart-type sur les graines)
 
@@ -23,6 +23,26 @@ Auteur : M2 (évaluation). À relire par l'équipe avant assemblage du rapport f
 | MLP sans graphe (M1) | 0,7145 ± 0,0414 | 0,4109 ± 0,0592 | 0,1632 ± 0,0230 |
 
 Le F1 n'est pas comparé : il dépend d'un seuil qui varie d'une graine à l'autre (écarts-types de 0,07 à 0,13 pour les GNN).
+
+## 2 bis. Test complet et test strict
+
+Le test strict (`seen_in_train == False`, défini par M4) retire les flux dont le vecteur est identique à un flux du train. D'après M4, la part de flux identiques au train vaut 22,7 % pour le bénin, 98,5 % pour PortScan, 45 % pour SSH-Patator et 31 % pour FTP-Patator. **Le test strict n'est donc pas seulement plus difficile : sa composition diffère** (très peu de PortScan, moins de bénin), ce qui peut faire monter ou descendre un score.
+
+| Modèle | PR-AUC complet | PR-AUC strict | TPR @ FPR 1 % complet | TPR @ FPR 1 % strict |
+|---|---|---|---|---|
+| XGBoost (10 graines) | 0,9936 | 0,9872 | 0,9881 | 0,9784 |
+| GCN | 0,9896 | 0,9849 | 0,9831 | 0,9761 |
+| Random Forest (10 graines) | 0,9885 | 0,9790 | 0,9818 | 0,9759 |
+| GAT | 0,9852 | 0,9817 | 0,9653 | 0,9748 |
+| E-GraphSAGE (M1) | 0,9671 | 0,9590 | 0,9356 | 0,9240 |
+| GraphSAGE | 0,9665 | 0,9743 | 0,9349 | 0,9518 |
+| MLP sans graphe (M1) | 0,7145 | 0,7650 | 0,4109 | 0,5971 |
+
+Lectures (valeurs ponctuelles, moyennes sur 5 graines sauf mention) :
+- **L'écart entre arbres et GNN se resserre sur le test strict.** Les arbres perdent plus que les GNN (PR-AUC : XGBoost −0,006, Random Forest −0,010, GCN −0,005, GAT −0,004). GCN (0,985) est à 0,002 d'XGBoost (0,987), et GCN et GAT dépassent le Random Forest (0,985 et 0,982 contre 0,979). En TPR à FPR 1 %, XGBoost, GCN, Random Forest et GAT sont entre 0,975 et 0,978.
+- **Le gain apparent du graphe chez M1 est plus petit sur le test strict** : +0,19 de PR-AUC (0,959 contre 0,765) au lieu de +0,25, et +0,33 de TPR à FPR 1 % au lieu de +0,52.
+- **Recoupement avec M1** : ses TPR à FPR 1 % sur le test strict (0,924, 0,886 et 0,597) concordent avec les valeurs de M2.
+- **Précautions** : aucun intervalle de confiance sur le test strict (le bootstrap apparié n'a été fait que sur le test complet) ; pas de version stricte du FPR@TPR 95 % ni du F1 ; 5 graines. Ces écarts ne permettent pas de conclure à une supériorité des GNN. Les lignes `xgb_bin_v2a` et `xgb_bin_v2b` du résumé portent sur un autre jeu de test (87 589 attaques) et ne sont pas comparables.
 
 ## 3. Comparaisons appariées (différence A moins B, PR-AUC)
 
@@ -152,11 +172,11 @@ Lectures :
 
 ## 5. Interprétation
 
-1. **Aucun modèle de graphe ne dépasse significativement les arbres sur le PR-AUC global.** GCN n'est pas distinguable de XGBoost (Δ = −0,004, IC95 [−0,024 ; +0,001]) ni du Random Forest (Δ = +0,001, IC95 [−0,015 ; +0,008]). GAT et GraphSAGE sont en retrait, sans que l'écart soit significatif après correction (p Holm = 0,143 et 0,060).
+1. **Aucun modèle de graphe ne dépasse significativement les arbres sur le PR-AUC global.** GCN n'est pas distinguable de XGBoost (Δ = −0,004, IC95 [−0,024 ; +0,001]) ni du Random Forest (Δ = +0,001, IC95 [−0,015 ; +0,008]). GAT et GraphSAGE sont en retrait, sans que l'écart soit significatif après correction (p Holm = 0,143 et 0,060). Sur le test strict, l'écart se resserre (section 2 bis : GCN 0,985 contre 0,987 pour XGBoost en PR-AUC, valeurs ponctuelles sans intervalle).
 2. **Entre les trois convolutions, aucune différence n'est significative après correction.** GraphSAGE est le plus instable d'une graine à l'autre.
 3. **Une fenêtre de 5 minutes n'apporte pas de gain détectable pour GCN** (section 3, E4).
 4. **Le PR-AUC global masque des profils différents par attaque.** GCN et GAT égalent les arbres sur les plus gros volumes (DDoS, DoS Hulk) ; une explication par le contexte de voisinage est une hypothèse, non testée ici. Les GNN sont en retrait sur SSH-Patator, DoS slowloris, DoS Slowhttptest et les attaques web, et GraphSAGE et GCN sur PortScan. Le modèle E-GraphSAGE de M1 est complémentaire (très bon sur SSH-Patator, slowloris et PortScan, faible sur DDoS et Hulk). **Réserve importante** : ces rappels sont mesurés au seuil de décision de chaque famille de modèles. À FPR égal (section 4 bis), les écarts par jour se resserrent nettement : une partie des écarts par attaque vient du seuil, pas du pouvoir de classement.
-5. **La classe Bot (476 flux) n'est détectée par aucun modèle au seuil de décision, arbres compris.** Selon M1, à FPR 1 %, son modèle de graphe d'hôtes en détecte 13 à 23 % alors que XGBoost et le MLP sans graphe n'en détectent aucun : ce serait le seul cas où le contexte de graphe aide (chiffre de M1, non recalculé par M2). La cause reste à établir avec M4 (split, labels ou nature de l'attaque).
+5. **La classe Bot (476 flux) a un rappel nul pour tous les modèles au seuil de décision, arbres compris, et ce n'est pas une faiblesse des modèles.** Selon M4 (diagnostic du plus proche voisin et audit des labels, non revérifiés par M2) : l'audit classe 490 des 1 956 flux Bot comme « Botnet - Attempted » (tentatives sans contrôle abouti), et 474 des 476 flux Bot du test sont dans ce cas ; leur plus proche voisin du train a toujours un label différent, à une distance médiane de 3·10⁻⁵ (quasi identique au bénin) ; avec les labels corrigés `v2`, le rappel binaire sur ces 476 flux passe de 0 à 0,9958. Le test contient en outre la fin chronologique du segment (jusqu'à 12:57, soit 113 minutes après la fenêtre officielle 10:02–11:02). La cause est donc l'étiquetage d'origine combiné au découpage temporel. Le résultat de M1 (le graphe d'hôtes détecterait 13 à 23 % de Bot à FPR 1 %) est à lire avec prudence vu ce bruit, et n'est pas recalculé par M2.
 
 ## 6. Limites
 
@@ -168,6 +188,9 @@ Lectures :
 - **Valeur du gain « graphe » chez M1** : le MLP sans graphe a le même code et le même entraînement que le modèle principal, sans l'embedding de graphe, mais s'arrête plus tard (patience 8, 80 époques au plus, contre 4 et 25 avec graphe). Il est très en dessous de XGBoost malgré des features comparables, et M1 ignore pourquoi. L'écart de +0,25 mesure donc l'apport du graphe dans ce montage seulement ; la comparaison pertinente pour E3 est celle avec XGBoost et le Random Forest.
 - **E4 partiel** : un seul modèle (GCN) et une seule autre fenêtre (5 min), fenêtre de 60 s fixée a priori et non choisie sur la validation.
 - **Fuite résiduelle bornée** : avec un pas de 15 s, un flux peut voir des flux jusqu'à 15 s plus tardifs (écart au guide, section 5.2).
+- **Quasi-doublons entre train et test** (M4) : 22,7 % des flux bénins du test ont un vecteur identique dans le train (PortScan 98,5 %, SSH 45 %, FTP 31 %). Les résultats du test complet sont donc optimistes pour ces classes ; le test strict (`seen_in_train == False`) est présenté en section 2 bis (PR-AUC et TPR à FPR 1 % seulement, sans intervalle de confiance).
+- **Normaliseur** : environ 35 flux corrompus du train écrasent plusieurs colonnes (M4). Sans effet pour RF et XGBoost, potentiellement gênant pour les GNN, qui n'ont pas été réentraînés avec le correctif log-z (`scaler_v3_logz`, à valider à quatre) : une partie de l'écart arbres contre GNN peut venir de là.
+- **Labels d'origine** (non corrigés) : l'audit de M4 reste une analyse de sensibilité, avec des règles heuristiques non vérifiées sur PCAP.
 - **Représentativité du jeu de test** : environ 91,7 % des flux sont bénins, et seules 5 journées de CIC-IDS2017 sont concernées. Un score élevé ne prouve pas une bonne détection en conditions réelles.
 - **Recalls par attaque sans intervalle de confiance**, au seuil de décision de chaque famille de modèles.
 
