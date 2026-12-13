@@ -82,7 +82,7 @@ def build_package(
     out_zip,
     seeds: list[int] | None = None,
     tag_contains: str = "det_v3",
-    exclude: tuple = ("w300",),
+    exclude: tuple = ("w300", "w15"),
     expected_rows: int | None = None,
     expected_attack_rate: float | None = None,
     reader=pd.read_parquet,
